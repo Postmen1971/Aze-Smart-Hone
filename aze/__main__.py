@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -72,6 +73,64 @@ async def _demo(args):
         print(f"  {r['ampel'] or '—':8} {r['name']}  – {r['letzte_meldung'] or ''}")
 
 
+async def _server(args):
+    from .protokoll import Protokoll
+    from .server import WebServer
+    from .speicher import Speicher
+
+    daten_ordner = Path(args.daten)
+    if args.tuya:
+        from .adapter.tuya import TuyaClient, TuyaCloudAdapter, TuyaZugang
+        geraete_datei = Path(args.geraete)
+        if geraete_datei.name == "geraete.beispiel.json":
+            print("Für --tuya wird eine eigene Gerätedatei gebraucht, z. B. --geraete config/geraete.json\n"
+                  "(Vorschlag erzeugen mit: python -m aze tuya-inventar)")
+            return
+        reg = GeraeteRegister.aus_datei(geraete_datei)
+        adapter = TuyaCloudAdapter(TuyaClient(TuyaZugang.laden()), reg)
+        uhr = Uhr()
+        intervall = max(15.0, args.abfrage)
+        daten_ordner = daten_ordner / "tuya"
+    else:
+        daten = _konfig(args.geraete)
+        reg = GeraeteRegister.aus_dict(daten)
+        uhr = Uhr(faktor=args.zeitraffer)
+        adapter = SimulationsAdapter.aus_konfiguration(reg, daten, uhr)
+        intervall = None
+        daten_ordner = daten_ordner / "simulation"
+    speicher = Speicher(daten_ordner)
+    log = Protokoll(daten_ordner / "protokoll.jsonl", zeitgeber=uhr.jetzt)
+    engine = Engine(reg, adapter, protokoll=log, uhr=uhr, speicher=speicher,
+                    abfrage_intervall=intervall)
+    if not speicher.aktuelle_quelltexte():
+        engine.regeln_laden(Path(args.regeln).read_text(encoding="utf-8"), kommentar="Beispielregeln")
+    await engine.starten()
+    web = WebServer(engine, args.host, args.port, pin=os.environ.get("AZE_PIN"))
+    await web.starten()
+    print(f"\nAZE Smart Home läuft – Modus: {engine.modus}")
+    print(f"Dashboard: http://{'IP-DIESES-RECHNERS' if args.host == '0.0.0.0' else args.host}:{web.port}/")
+    if web.pin:
+        print(f"PIN zum Steuern: {web.pin}")
+    print("Beenden mit Strg+C\n")
+    try:
+        await asyncio.Event().wait()
+    finally:
+        await web.beenden()
+        await engine.beenden()
+
+
+async def _tuya_inventar(args):
+    from .adapter.tuya import TuyaClient, TuyaZugang, inventar, inventar_text
+    client = TuyaClient(TuyaZugang.laden())
+    inv = await inventar(client)
+    ziel = Path(args.daten)
+    ziel.mkdir(parents=True, exist_ok=True)
+    (ziel / "tuya-inventar.json").write_text(json.dumps(inv, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(inventar_text(inv))
+    print(f"Gespeichert in {ziel / 'tuya-inventar.json'} (ohne local_key und andere Geheimnisse).")
+    print(f"{client.anfragen} Anfragen an Tuya gesendet. Es wurde NICHTS geschaltet.")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m aze", description="AZE Smart Home")
     ap.add_argument("--geraete", default=str(WURZEL / "config" / "geraete.beispiel.json"))
@@ -85,10 +144,38 @@ def main(argv=None) -> int:
     d.add_argument("--stur", action="store_true")
     d.add_argument("--kaputt", action="store_true")
     d.add_argument("--offline", action="store_true")
+    s = sub.add_parser("server", help="Engine + Dashboard starten")
+    s.add_argument("--host", default="127.0.0.1",
+                   help="0.0.0.0 = im Heimnetz erreichbar (z. B. für das Fire-Tablet, dann mit PIN)")
+    s.add_argument("--port", type=int, default=8080)
+    s.add_argument("--regeln", default=str(WURZEL / "regeln" / "beispiel.aal"))
+    s.add_argument("--daten", default=str(WURZEL / "daten"))
+    s.add_argument("--zeitraffer", type=float, default=1.0)
+    s.add_argument("--tuya", action="store_true", help="echte Tuya-Geräte lesen (Schreiben gesperrt)")
+    s.add_argument("--abfrage", type=float, default=30.0, help="Tuya-Abfrageintervall in Sekunden (min. 15)")
+    i = sub.add_parser("tuya-inventar", help="Tuya-Geräte und Datenpunkte auflisten (nur lesen)")
+    i.add_argument("--daten", default=str(WURZEL / "daten"))
     args = ap.parse_args(argv)
     if args.befehl == "pruefe":
         return pruefe(args)
-    asyncio.run(_demo(args))
+    try:
+        if args.befehl == "server":
+            asyncio.run(_server(args))
+        elif args.befehl == "tuya-inventar":
+            asyncio.run(_tuya_inventar(args))
+        else:
+            asyncio.run(_demo(args))
+    except KeyboardInterrupt:
+        print("\nBeendet.")
+    except (FileNotFoundError, ValueError, OSError) as f:
+        print(f"FEHLER: {f}")
+        return 1
+    except Exception as f:
+        from .adapter.basis import VerbindungsFehler
+        if isinstance(f, VerbindungsFehler):
+            print(f"FEHLER: {f}")
+            return 1
+        raise
     return 0
 
 

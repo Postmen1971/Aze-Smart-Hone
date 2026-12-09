@@ -3,7 +3,7 @@
 Eigene, deutschsprachige Smart-Home-Automatisierung, die einfacher sein soll als Home Assistant.
 Leitlinie: **Erst zuverlässig simulieren, dann sicher anbinden, dann schrittweise erweitern.**
 
-## Stand (Schritt 1–3 von 10)
+## Stand (Schritt 1–4 und 6 von 10)
 
 | Baustein | Stand |
 |---|---|
@@ -12,8 +12,9 @@ Leitlinie: **Erst zuverlässig simulieren, dann sicher anbinden, dann schrittwei
 | Automatisierungs-Engine | ✅ fertig, **getestet nur mit simulierten Geräten** |
 | Simulierte Geräte (inkl. Fehlerfälle) | ✅ fertig |
 | Protokoll, Versionierung, Neustart-Verhalten | ✅ fertig |
-| Dashboard für Fire Max 11 | ⏳ nächster Schritt (Schritt 4) |
-| Tuya-Cloud-Anbindung | ❌ noch nicht vorhanden – erst Region, API und Datenpunkte prüfen |
+| Dashboard für Fire Max 11 (Übersicht, Regeln, Protokoll, Regel-Editor, NOT-STOPP) | ✅ fertig, mit simulierten Geräten |
+| Tuya-Cloud-Adapter | 🟡 **nur lesend**, Schalten gesperrt; noch nicht mit echten Zugangsdaten getestet ([Anleitung](docs/Tuya-Anbindung.md)) |
+| Schalten echter Geräte | ❌ Schritt 7, erst mit einer ungefährlichen Steckdose |
 | Raspberry-Pi-Betrieb | ❌ später (Code ist dafür vorbereitet: reines Python, keine Zusatzpakete) |
 
 Es wird **kein echtes Gerät geschaltet**. Für die Tuya-Anbindung kommt später ein eigener Adapter dazu;
@@ -30,8 +31,22 @@ python -m aze demo                                # Fenster auf/zu simulieren
 python -m aze demo --stur                         # Thermostat ignoriert die ersten 2 Befehle
 python -m aze demo --kaputt                       # Thermostat reagiert nie -> Fehler nach 3 Versuchen
 python -m aze demo --offline                      # Thermostat offline -> kein Befehl wird gesendet
+python -m aze server                              # Engine + Dashboard: http://127.0.0.1:8080/
+python -m aze server --host 0.0.0.0               # im Heimnetz (Fire-Tablet), zeigt eine PIN an
+python -m aze tuya-inventar                       # echte Tuya-Geräte auflisten (nur lesen)
 python -m pytest                                  # alle Tests
 ```
+
+### Dashboard auf dem Fire Max 11
+
+1. Auf dem PC `python -m aze server --host 0.0.0.0` starten. Die angezeigte PIN merken.
+2. Am Fire Max 11 im Browser (Silk) `http://<IP-des-PCs>:8080/` öffnen.
+   Die IP des PCs steht z. B. in der Fritzbox unter Heimnetz → Netzwerk.
+3. Zum Steuern fragt das Dashboard einmal nach der PIN. Anschauen geht ohne PIN.
+4. Tipp: Im Silk-Menü „Zum Startbildschirm hinzufügen“ – dann startet es wie eine App.
+
+Die Windows-Firewall fragt beim ersten Start evtl., ob Python im privaten Netzwerk erlaubt sein soll – dort „Zulassen“ wählen.
+Eine eigene PIN kann man über die Umgebungsvariable `AZE_PIN` festlegen.
 
 Die Demo läuft im Zeitraffer (`--zeitraffer 1` = Echtzeit).
 
@@ -48,6 +63,9 @@ aze/
   protokoll.py         Ereignisprotokoll (Geheimnisse werden entfernt)
   speicher.py          Regelversionen, Status, gemerkte Werte (JSON, atomar geschrieben)
   uhr.py               Uhr mit Zeitraffer für Tests
+  server.py            Webserver + API für das Dashboard (nur Standardbibliothek)
+  web/dashboard.html   Dashboard (eine Datei, Touch-optimiert)
+  adapter/tuya.py      Tuya-Cloud-Adapter (nur lesend)
 config/geraete.beispiel.json   Beispielgeräte (ohne Zugangsdaten!)
 regeln/beispiel.aal            Beispielregeln
 tests/                         automatische Tests

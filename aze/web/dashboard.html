@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>AZE Smart Home</title>
+<style>
+  :root {
+    --bg: #0e1116; --flaeche: #171b22; --flaeche2: #1f242d; --rand: #2a303b;
+    --text: #e8ebf0; --leise: #8b93a1; --akzent: #5aa9ff;
+    --ok: #3ecf7a; --warn: #f5b83d; --fehler: #ff5c5c; --aus: #5b6372;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+
+  /* ---------- Kopfzeile ---------- */
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; background: rgba(14,17,22,.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rand); }
+  .logo { font-weight: 700; letter-spacing: .3px; white-space: nowrap; }
+  .logo span { color: var(--akzent); }
+  .modus { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .modus.SIMULATION { background: #233a57; color: #9ccaff; }
+  .modus.LIVE { background: #4d2222; color: #ffb4b4; }
+  nav { display: flex; gap: 6px; margin-left: 8px; }
+  nav button { padding: 10px 16px; border-radius: 12px; background: transparent; color: var(--leise); font-weight: 600; }
+  nav button.an { background: var(--flaeche2); color: var(--text); }
+  .rechts { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .uhr { color: var(--leise); font-variant-numeric: tabular-nums; }
+  .verbindung { width: 10px; height: 10px; border-radius: 50%; background: var(--aus); }
+  .verbindung.ok { background: var(--ok); }
+  .notstopp { background: var(--fehler); color: #fff; font-weight: 800; padding: 10px 16px; border-radius: 12px; }
+
+  main { padding: 16px; max-width: 1400px; margin: 0 auto; }
+  .seite { display: none; } .seite.an { display: block; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: var(--leise); margin: 18px 4px 10px; }
+  h2:first-child { margin-top: 2px; }
+
+  /* ---------- Ampel-Übersicht ---------- */
+  .zusammenfassung { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--flaeche);
+    border: 1px solid var(--rand); border-radius: 12px; }
+  .punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--aus); flex: none; }
+  .punkt.OK { background: var(--ok); } .punkt.WARNUNG { background: var(--warn); }
+  .punkt.FEHLER { background: var(--fehler); } .punkt.LAEUFT { background: var(--akzent); animation: puls 1.2s infinite; }
+  @keyframes puls { 50% { opacity: .35; } }
+
+  /* ---------- Gerätekacheln ---------- */
+  .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .kachel { position: relative; background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius);
+    padding: 14px; min-height: 128px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+  .kachel.offline { opacity: .55; }
+  .kachel .kopf { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .kachel .name { font-weight: 650; }
+  .kachel .typ { font-size: 12px; color: var(--leise); }
+  .status { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .status.on { background: #173a27; color: var(--ok); } .status.off { background: #3d1c1c; color: var(--fehler); }
+  .status.unbekannt { background: var(--flaeche2); color: var(--leise); }
+  .gross { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .gross small { font-size: 15px; color: var(--leise); font-weight: 500; }
+  .zeile { display: flex; justify-content: space-between; color: var(--leise); font-size: 14px; }
+  .zeile b { color: var(--text); font-weight: 600; }
+  .zustand-OFFEN { color: var(--warn); } .zustand-GESCHLOSSEN { color: var(--ok); }
+  .zustand-EIN { color: var(--ok); } .zustand-AUS { color: var(--leise); }
+  .simtasten { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; flex-wrap: wrap; }
+  .simtasten button { padding: 8px 10px; border-radius: 10px; background: var(--flaeche2); font-size: 13px;
+    border: 1px dashed #3a4352; }
+  .simhinweis { font-size: 13px; color: #9ccaff; margin: 4px 4px 10px; }
+
+  /* ---------- Regeln ---------- */
+  .regel { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 10px; }
+  .regel .kopf { display: flex; align-items: center; gap: 10px; }
+  .regel .titel { font-weight: 650; font-size: 17px; }
+  .etikett { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--flaeche2); color: var(--leise); }
+  .etikett.aktiv { color: var(--ok); } .etikett.pausiert { color: var(--warn); } .etikett.deaktiviert { color: var(--fehler); }
+  .etikett.frei { color: #ffb4b4; background: #3d1c1c; }
+  .regel .info { color: var(--leise); font-size: 14px; margin: 8px 0 10px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .regel .info b { color: var(--text); font-weight: 500; }
+  .knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+  .knopf { padding: 11px 16px; border-radius: 12px; background: var(--flaeche2); font-weight: 600; min-width: 96px; }
+  .knopf.primaer { background: var(--akzent); color: #06121f; }
+  .knopf.gefahr { background: #4d2222; color: #ffb4b4; }
+  .knopf:disabled { opacity: .35; }
+  .hinweis { color: var(--warn); font-size: 13px; margin-top: 8px; }
+  pre.quelle { background: #0b0d11; border: 1px solid var(--rand); border-radius: 12px; padding: 12px;
+    overflow: auto; font-size: 13px; margin: 10px 0 0; display: none; }
+  pre.quelle.an { display: block; }
+
+  /* ---------- Protokoll ---------- */
+  .filter { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filter button { padding: 9px 14px; border-radius: 10px; background: var(--flaeche); border: 1px solid var(--rand); }
+  .filter button.an { background: var(--flaeche2); border-color: var(--akzent); }
+  .log { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); overflow: hidden; }
+  .eintrag { display: grid; grid-template-columns: 74px 14px 1fr; gap: 10px; padding: 9px 12px;
+    border-bottom: 1px solid #222833; font-size: 14px; align-items: start; }
+  .eintrag:last-child { border: 0; }
+  .eintrag .z { color: var(--leise); font-variant-numeric: tabular-nums; }
+  .eintrag .p { margin-top: 4px; width: 10px; height: 10px; }
+  .eintrag .t small { display: block; color: var(--leise); font-size: 12px; }
+  .eintrag.WARNUNG .t { color: #ffd98a; } .eintrag.FEHLER .t { color: #ffaaaa; }
+
+  /* ---------- Editor ---------- */
+  .editor { display: grid; grid-template-columns: 1fr 280px; gap: 12px; }
+  textarea { width: 100%; min-height: 380px; background: #0b0d11; color: var(--text); border: 1px solid var(--rand);
+    border-radius: var(--radius); padding: 14px; font: 15px/1.5 ui-monospace, "Cascadia Mono", Menlo, monospace; resize: vertical; }
+  .seitenleiste { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius);
+    padding: 14px; font-size: 14px; color: var(--leise); }
+  .seitenleiste code { color: var(--text); background: var(--flaeche2); padding: 1px 5px; border-radius: 6px; }
+  .seitenleiste p { margin: 6px 0; }
+  .ergebnis { margin-top: 10px; padding: 12px; border-radius: 12px; display: none; }
+  .ergebnis.ok { display: block; background: #173a27; color: #b8f0cf; }
+  .ergebnis.fehler { display: block; background: #3d1c1c; color: #ffc4c4; }
+
+  /* ---------- Meldungen & Dialog ---------- */
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(120px);
+    background: var(--flaeche2); border: 1px solid var(--rand); padding: 12px 18px; border-radius: 12px;
+    transition: transform .25s; z-index: 20; max-width: 90vw; visibility: hidden; }
+  .toast.an { transform: translateX(-50%) translateY(0); visibility: visible; }
+  .dialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center;
+    justify-content: center; z-index: 30; }
+  .dialog.an { display: flex; }
+  .dialog .box { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius);
+    padding: 20px; width: min(420px, 92vw); }
+  .dialog input { width: 100%; font-size: 28px; letter-spacing: 8px; text-align: center; padding: 12px;
+    background: #0b0d11; color: var(--text); border: 1px solid var(--rand); border-radius: 12px; margin: 12px 0; }
+  .leer { color: var(--leise); padding: 20px; text-align: center; }
+
+  @media (max-width: 760px) {
+    header { flex-wrap: wrap; } nav { order: 3; width: 100%; margin: 0; overflow-x: auto; }
+    .editor { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">AZE <span>Smart Home</span></div>
+  <div id="modus" class="modus">…</div>
+  <nav>
+    <button data-seite="uebersicht" class="an">Übersicht</button>
+    <button data-seite="regeln">Regeln</button>
+    <button data-seite="protokoll">Protokoll</button>
+    <button data-seite="editor">Regel-Editor</button>
+  </nav>
+  <div class="rechts">
+    <div class="uhr" id="uhr">--:--</div>
+    <div class="verbindung" id="verbindung" title="Verbindung zur Engine"></div>
+    <button class="notstopp" id="notstopp">NOT-STOPP</button>
+  </div>
+</header>
+
+<main>
+  <section class="seite an" id="seite-uebersicht">
+    <h2>Automatisierungen</h2>
+    <div class="zusammenfassung" id="zusammenfassung"></div>
+    <div id="simhinweis" class="simhinweis" hidden>Simulation: Mit den gestrichelten Tasten kannst du Geräte verändern, z. B. ein Fenster öffnen.</div>
+    <div id="raeume"></div>
+  </section>
+
+  <section class="seite" id="seite-regeln">
+    <h2>Regeln</h2>
+    <div id="konflikte"></div>
+    <div id="regelliste"></div>
+  </section>
+
+  <section class="seite" id="seite-protokoll">
+    <h2>Ereignisprotokoll</h2>
+    <div class="filter" id="logfilter">
+      <button data-f="alle" class="an">Alle</button>
+      <button data-f="wichtig">Warnungen &amp; Fehler</button>
+      <button data-f="befehle">Befehle &amp; Prüfungen</button>
+      <button data-f="meldungen">Meldungen</button>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="seite" id="seite-editor">
+    <h2>Regel-Editor (AAL)</h2>
+    <div class="editor">
+      <div>
+        <textarea id="aal" spellcheck="false" placeholder='REGEL "Name"&#10;WENN …&#10;DANN …&#10;ENDE'></textarea>
+        <div class="knoepfe" style="margin-top:10px">
+          <button class="knopf" id="pruefen">Prüfen</button>
+          <button class="knopf primaer" id="speichern">Speichern</button>
+          <button class="knopf" id="vorlage">Vorlage einfügen</button>
+        </div>
+        <div class="ergebnis" id="ergebnis"></div>
+      </div>
+      <div class="seitenleiste">
+        <p><b style="color:var(--text)">Kurzhilfe</b></p>
+        <p><code>WENN</code> Auslöser, <code>UND</code>/<code>ODER</code>/<code>NICHT</code></p>
+        <p><code>DANN</code> Aktionen bis <code>ENDE</code></p>
+        <p><code>SETZE Gerät Eigenschaft = Wert</code></p>
+        <p><code>WARTE 7 Sekunden</code></p>
+        <p><code>PRÜFE …</code> → <code>WENN ERREICHT</code> / <code>SONST</code></p>
+        <p><code>WIEDERHOLE höchstens 3 Versuche:</code></p>
+        <p><code>MERKE …</code> / <code>STELLE … WIEDER HER</code></p>
+        <p><code>MELDE "Text"</code>, <code>PROTOKOLLIERE</code>, <code>STOPPE</code></p>
+        <p>Blöcke durch Einrücken. Gespeicherte Regeln bekommen eine neue Version und müssen für echte Geräte neu freigegeben werden.</p>
+        <p><b style="color:var(--text)">Geräte</b></p>
+        <div id="geraeteliste"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="dialog" id="pindialog">
+  <div class="box">
+    <b>PIN eingeben</b>
+    <div style="color:var(--leise);font-size:14px;margin-top:6px">Zum Steuern wird die PIN gebraucht, die beim Start der Engine angezeigt wurde.</div>
+    <input id="pin" inputmode="numeric" autocomplete="off" maxlength="12">
+    <div class="knoepfe"><button class="knopf" id="pinab">Abbrechen</button><button class="knopf primaer" id="pinok">OK</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const setzeHTML = (el, html) => { if (el._html !== html) { el._html = html; el.innerHTML = html; } };
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let stand = null, logFilter = "alle", offeneQuellen = new Set(), pinWartend = null;
+let pin = (() => { try { return sessionStorage.getItem("aze-pin") || ""; } catch (e) { return ""; } })();
+
+/* ---------- Navigation ---------- */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("an", x === b));
+  document.querySelectorAll(".seite").forEach(s => s.classList.toggle("an", s.id === "seite-" + b.dataset.seite));
+});
+document.querySelectorAll("#logfilter button").forEach(b => b.onclick = () => {
+  logFilter = b.dataset.f;
+  document.querySelectorAll("#logfilter button").forEach(x => x.classList.toggle("an", x === b));
+  zeichneLog();
+});
+
+function toast(text) {
+  const t = $("#toast"); t.textContent = text; t.classList.add("an");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("an"), 3500);
+}
+
+/* ---------- Server ---------- */
+async function holen() {
+  try {
+    const r = await fetch("api/status", { cache: "no-store" });
+    stand = await r.json();
+    $("#verbindung").classList.add("ok");
+    zeichnen();
+  } catch (e) {
+    $("#verbindung").classList.remove("ok");
+  }
+}
+
+function pinAbfragen() {
+  return new Promise(ok => {
+    pinWartend = ok; $("#pin").value = ""; $("#pindialog").classList.add("an"); $("#pin").focus();
+  });
+}
+$("#pinok").onclick = () => { $("#pindialog").classList.remove("an"); pinWartend && pinWartend($("#pin").value.trim()); };
+$("#pinab").onclick = () => { $("#pindialog").classList.remove("an"); pinWartend && pinWartend(null); };
+
+async function senden(pfad, daten = {}, zweiterVersuch = false) {
+  if (stand && stand.pin_noetig && !pin) {
+    const p = await pinAbfragen(); if (!p) return null;
+    pin = p; try { sessionStorage.setItem("aze-pin", pin); } catch (e) {}
+  }
+  const r = await fetch(pfad, { method: "POST", headers: { "Content-Type": "application/json", "X-AZE-PIN": pin },
+                                body: JSON.stringify(daten) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && !zweiterVersuch) {
+    pin = ""; try { sessionStorage.removeItem("aze-pin"); } catch (e) {}
+    toast("PIN falsch"); return senden(pfad, daten, true);
+  }
+  if (!r.ok && r.status !== 400) toast(j.fehler || "Fehler " + r.status);
+  setTimeout(holen, 150);
+  return Object.assign({ _status: r.status }, j);
+}
+
+/* ---------- Zeichnen ---------- */
+function zeit(iso) { return iso ? iso.slice(11, 16) : "–"; }
+function datumZeit(iso) {
+  if (!iso) return "noch nie";
+  const d = iso.slice(8, 10) + "." + iso.slice(5, 7) + ".";
+  return d + " " + iso.slice(11, 16);
+}
+function zahl(w, e) {
+  if (w === null || w === undefined) return "–";
+  const n = Number(w); const t = Number.isInteger(n) ? n : n.toFixed(1).replace(".", ",");
+  return t + (e ? " " + e : "");
+}
+
+function zeichnen() {
+  $("#modus").textContent = stand.modus === "LIVE" ? "ECHTE GERÄTE" : "SIMULATION";
+  $("#modus").className = "modus " + stand.modus;
+  $("#uhr").textContent = zeit(stand.zeit);
+  zeichneUebersicht(); zeichneRegeln(); zeichneLog(); zeichneGeraeteliste();
+}
+
+function ampel(r) { return r.laeuft ? "LAEUFT" : (r.ampel || ""); }
+
+function zeichneUebersicht() {
+  setzeHTML($("#zusammenfassung"), stand.regeln.map(r => `
+    <div class="chip"><span class="punkt ${ampel(r)}"></span>
+      <span>${esc(r.name)}</span>
+      <span style="color:var(--leise);font-size:13px">${r.status !== "aktiv" ? esc(r.status) : ""}</span></div>`).join("")
+    || '<div class="leer">Keine Regeln</div>');
+  $("#simhinweis").hidden = !stand.simulation_steuerbar;
+
+  const raeume = {};
+  stand.geraete.forEach(g => (raeume[g.raum || "Sonstige"] ||= []).push(g));
+  setzeHTML($("#raeume"), Object.entries(raeume).map(([raum, liste]) =>
+    `<h2>${esc(raum)}</h2><div class="raster">${liste.map(kachel).join("")}</div>`).join(""));
+}
+
+function kachel(g) {
+  const w = g.werte, on = g.online;
+  const statusKlasse = on === true ? "on" : on === false ? "off" : "unbekannt";
+  const statusText = on === true ? "online" : on === false ? "offline" : "unbekannt";
+  let inhalt = "", tasten = "";
+  const sim = stand.simulation_steuerbar;
+  const t = (eig, wert, text) =>
+    `<button onclick='simSetzen(${JSON.stringify(g.id)},${JSON.stringify(eig)},${JSON.stringify(wert)})'>${text}</button>`;
+
+  if (g.typ === "thermostat") {
+    const s = w["Solltemperatur"] || {}, i = w["Temperatur"] || {};
+    inhalt = `<div class="gross">${zahl(s.wert)}<small> °C Soll</small></div>
+      <div class="zeile"><span>Raum (gemeldet)</span><b>${zahl(i.wert, i.einheit)}</b></div>`;
+    if (sim) tasten = t("solltemperatur", 21, "Soll 21°") + t("solltemperatur", 7, "Soll 7°");
+  } else if (g.typ === "fensterkontakt") {
+    const z = (w["Zustand"] || {}).wert;
+    inhalt = `<div class="gross zustand-${esc(z)}">${z === "OFFEN" ? "Offen" : z === "GESCHLOSSEN" ? "Zu" : "–"}</div>`;
+    if (w["Batterie"]) inhalt += `<div class="zeile"><span>Batterie</span><b>${zahl(w["Batterie"].wert, "%")}</b></div>`;
+    if (sim) tasten = t("zustand", z === "OFFEN" ? "GESCHLOSSEN" : "OFFEN", z === "OFFEN" ? "Fenster schließen" : "Fenster öffnen");
+  } else if (g.typ === "steckdose") {
+    const z = (w["Schalter"] || {}).wert, p = w["Leistungsaufnahme"] || {};
+    inhalt = `<div class="gross zustand-${esc(z)}">${z === "EIN" ? "Ein" : z === "AUS" ? "Aus" : "–"}</div>
+      <div class="zeile"><span>Leistung</span><b>${zahl(p.wert, p.einheit)}</b></div>`;
+    if (sim) tasten = t("schalter", z === "EIN" ? "AUS" : "EIN", z === "EIN" ? "Aus" : "Ein")
+                    + t("leistungsaufnahme", 1, "1 W") + t("leistungsaufnahme", 60, "60 W");
+  } else {
+    inhalt = Object.entries(w).map(([k, v]) =>
+      `<div class="zeile"><span>${esc(k)}</span><b>${typeof v.wert === "number" ? zahl(v.wert, v.einheit) : esc(v.wert ?? "–")}</b></div>`).join("");
+  }
+  if (sim) tasten += `<button onclick='simOffline(${JSON.stringify(g.id)},${on !== false})'>${on === false ? "wieder online" : "offline"}</button>`;
+  return `<div class="kachel ${on === false ? "offline" : ""}">
+    <div class="kopf"><div><div class="name">${esc(g.name)}</div><div class="typ">${esc(g.typ)}</div></div>
+      <span class="status ${statusKlasse}">${statusText}</span></div>
+    ${inhalt}
+    ${tasten ? `<div class="simtasten">${tasten}</div>` : ""}
+    <div class="typ">Stand: ${zeit(g.zuletzt)}</div>
+  </div>`;
+}
+
+function zeichneRegeln() {
+  setzeHTML($("#konflikte"), (stand.konflikte || []).map(k => `<div class="hinweis" style="margin:0 4px 10px">⚠ ${esc(k)}</div>`).join(""));
+  const live = stand.modus === "LIVE";
+  setzeHTML($("#regelliste"), stand.regeln.map(r => {
+    const n = encodeURIComponent(r.name), id = "q-" + n.replace(/[^a-z0-9]/gi, "");
+    const ampelText = r.laeuft ? "läuft gerade" : ({ OK: "OK", WARNUNG: "Warnung", FEHLER: "Fehler" }[r.ampel] || "noch nicht gelaufen");
+    return `<div class="regel">
+      <div class="kopf"><span class="punkt ${ampel(r)}"></span><span class="titel">${esc(r.name)}</span>
+        <span class="etikett ${r.status}">${esc(r.status)}</span>
+        <span class="etikett">v${r.version}</span>
+        ${r.sicherheitsrelevant ? '<span class="etikett frei">sicherheitsrelevant</span>' : ""}
+        ${live ? `<span class="etikett ${r.freigegeben ? "frei" : ""}">${r.freigegeben ? "schaltet echte Geräte" : "Trockenlauf"}</span>` : ""}
+      </div>
+      <div class="info"><span>Ergebnis: <b>${esc(ampelText)}</b></span>
+        <span>Letzte Ausführung: <b>${datumZeit(r.letzte_ausfuehrung)}</b></span>
+        <span>Meldung: <b>${esc(r.letzte_meldung || "–")}</b></span></div>
+      <div class="knoepfe">
+        <button class="knopf primaer" onclick="regel('${n}','start')" ${r.laeuft || r.status === "deaktiviert" ? "disabled" : ""}>Starten</button>
+        <button class="knopf gefahr" onclick="regel('${n}','stoppen')" ${r.laeuft ? "" : "disabled"}>Stopp</button>
+        ${r.status === "aktiv" ? `<button class="knopf" onclick="regel('${n}','pausieren')">Pausieren</button>`
+                               : `<button class="knopf" onclick="regel('${n}','aktivieren')">Aktivieren</button>`}
+        <button class="knopf" onclick="regel('${n}','deaktivieren')" ${r.status === "deaktiviert" ? "disabled" : ""}>Deaktivieren</button>
+        ${live ? (r.freigegeben ? `<button class="knopf" onclick="regel('${n}','freigabe_entziehen')">Freigabe entziehen</button>`
+                                : `<button class="knopf gefahr" onclick="freigeben('${n}',${r.sicherheitsrelevant})">Freigeben…</button>`) : ""}
+        <button class="knopf" onclick="quelle('${id}')">Text</button>
+        <button class="knopf" onclick="bearbeiten('${n}')">Bearbeiten</button>
+      </div>
+      ${(r.hinweise || []).map(h => `<div class="hinweis">⚠ ${esc(h)}</div>`).join("")}
+      <pre class="quelle ${offeneQuellen.has(id) ? "an" : ""}" id="${id}">${esc(r.quelltext)}</pre>
+    </div>`;
+  }).join("") || '<div class="leer">Keine Regeln geladen</div>');
+}
+
+const WICHTIG = new Set(["WARNUNG", "FEHLER"]);
+const BEFEHLE = new Set(["BEFEHL_GESENDET", "BEFEHL_ANGENOMMEN", "BEFEHL_ABGELEHNT", "BEFEHL_NICHT_GESENDET",
+                         "ZUSTAND_GELESEN", "PRUEFUNG", "WIEDERHOLUNG", "TROCKENLAUF"]);
+const TYPNAME = { BEFEHL_GESENDET: "Befehl gesendet", BEFEHL_ANGENOMMEN: "Befehl angenommen (unbestätigt)",
+  BEFEHL_ABGELEHNT: "Befehl abgelehnt", BEFEHL_NICHT_GESENDET: "Befehl nicht gesendet", ZUSTAND_GELESEN: "Zustand abgefragt",
+  ZUSTAND_GEMELDET: "Gerät meldet", PRUEFUNG: "Prüfung", WIEDERHOLUNG: "Wiederholung", MELDUNG: "Meldung",
+  PROTOKOLL: "Protokoll", REGEL_START: "Regel gestartet", REGEL_ENDE: "Regel beendet",
+  REGEL_UEBERSPRUNGEN: "Übersprungen", KONFLIKT: "Konflikt", SYSTEM: "System", FEHLER: "Fehler", TROCKENLAUF: "Trockenlauf" };
+
+function zeichneLog() {
+  if (!stand) return;
+  let liste = stand.protokoll.slice().reverse();
+  if (logFilter === "wichtig") liste = liste.filter(e => WICHTIG.has(e.stufe));
+  if (logFilter === "befehle") liste = liste.filter(e => BEFEHLE.has(e.typ));
+  if (logFilter === "meldungen") liste = liste.filter(e => e.typ === "MELDUNG");
+  setzeHTML($("#log"), liste.map(e => {
+    const p = e.stufe === "FEHLER" ? "FEHLER" : e.stufe === "WARNUNG" ? "WARNUNG" : (e.typ === "PRUEFUNG" ? "OK" : "");
+    return `<div class="eintrag ${esc(e.stufe)}"><span class="z">${datumZeit(e.zeit).slice(7)}<br><small>${datumZeit(e.zeit).slice(0, 6)}</small></span>
+      <span class="punkt p ${p}"></span>
+      <span class="t">${esc(e.text)}<small>${esc(TYPNAME[e.typ] || e.typ)}${e.regel ? " · " + esc(e.regel) : ""}</small></span></div>`;
+  }).join("") || '<div class="leer">Keine Einträge</div>');
+}
+
+function zeichneGeraeteliste() {
+  setzeHTML($("#geraeteliste"), stand.geraete.map(g =>
+    `<p><code>${esc(g.name)}</code><br>${Object.keys(g.werte).map(esc).join(", ")}</p>`).join(""));
+}
+
+/* ---------- Aktionen ---------- */
+async function regel(n, aktion) {
+  const j = await senden(`api/regel/${n}/${aktion}`);
+  if (j && j.meldung) toast(j.meldung);
+}
+async function freigeben(n, sicher) {
+  const name = decodeURIComponent(n);
+  if (!confirm(`„${name}“ darf danach ECHTE Geräte schalten. Fortfahren?`)) return;
+  let bestaetigt = false;
+  if (sicher) {
+    if (!confirm("Diese Regel ist als SICHERHEITSRELEVANT markiert. Wirklich freigeben?")) return;
+    bestaetigt = true;
+  }
+  const j = await senden(`api/regel/${n}/freigeben`, { bestaetigt });
+  if (j && j.ok) toast("Freigegeben");
+}
+async function simSetzen(geraet, eigenschaft, wert) { await senden("api/sim", { geraet, eigenschaft, wert }); }
+async function simOffline(geraet, offline) { await senden("api/sim", { geraet, offline }); }
+function quelle(id) {
+  const el = document.getElementById(id); el.classList.toggle("an");
+  el.classList.contains("an") ? offeneQuellen.add(id) : offeneQuellen.delete(id);
+}
+function bearbeiten(n) {
+  const r = stand.regeln.find(x => x.name === decodeURIComponent(n));
+  $("#aal").value = r ? r.quelltext : "";
+  document.querySelector('nav button[data-seite="editor"]').click();
+}
+
+function ergebnis(text, ok) { const e = $("#ergebnis"); e.className = "ergebnis " + (ok ? "ok" : "fehler"); e.textContent = text; }
+function markiereZeile(nr) {
+  const ta = $("#aal"), zeilen = ta.value.split("\n");
+  let start = 0; for (let i = 0; i < nr - 1 && i < zeilen.length; i++) start += zeilen[i].length + 1;
+  ta.focus(); ta.setSelectionRange(start, start + (zeilen[nr - 1] || "").length);
+}
+async function editor(aktion) {
+  const text = $("#aal").value;
+  const j = await senden("api/regeln/" + aktion, { text });
+  if (!j) return;
+  if (j.ok) {
+    const h = (j.hinweise || []).map(x => "\n⚠ " + x).join("");
+    ergebnis((aktion === "speichern" ? "Gespeichert: " : "Fehlerfrei: ") + j.regeln.join(", ") + h, true);
+  } else {
+    ergebnis((j.zeile ? `Zeile ${j.zeile}: ` : "") + (j.fehler || "Unbekannter Fehler"), false);
+    if (j.zeile) markiereZeile(j.zeile);
+  }
+}
+$("#pruefen").onclick = () => editor("pruefen");
+$("#speichern").onclick = () => editor("speichern");
+$("#vorlage").onclick = () => {
+  $("#aal").value = `REGEL "Küche Fenster offen"
+MAXLAUFZEIT 2 Minuten
+WENN Fensterkontakt Küche = OFFEN
+DANN MERKE Thermostat Küche Solltemperatur
+SETZE Thermostat Küche Solltemperatur = 7 °C
+WARTE 7 Sekunden
+PRÜFE Thermostat Küche Solltemperatur = 7 °C
+WENN NICHT ERREICHT
+  WIEDERHOLE höchstens 3 Versuche:
+    SETZE Thermostat Küche Solltemperatur = 7 °C
+    WARTE 10 Sekunden
+    PRÜFE Thermostat Küche Solltemperatur = 7 °C
+WENN ERREICHT
+  MELDE "Küche: Heizung abgesenkt"
+SONST
+  MELDE WARNUNG "Küche: Thermostat hat nicht bestätigt"
+ENDE`;
+};
+$("#notstopp").onclick = async () => {
+  if (!confirm("Alle laufenden Regeln stoppen und alle Regeln pausieren?")) return;
+  const j = await senden("api/notstopp"); if (j && j.meldung) toast(j.meldung);
+};
+
+holen();
+setInterval(holen, 2000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) holen(); });
+</script>
+</body>
+</html>

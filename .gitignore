@@ -8,3 +8,4 @@ daten/
 *.env
 config/geheim*.json
 config/zugang*.json
+!config/zugang.vorlage.json

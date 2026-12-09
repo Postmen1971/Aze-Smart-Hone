@@ -1,0 +1,7 @@
+{
+  "_hinweis": "Diese Datei nach config/zugang.json KOPIEREN und dort ausfüllen. zugang.json wird nie hochgeladen (.gitignore). Diese Vorlage NICHT ausfüllen!",
+  "access_id": "HIER_ACCESS_ID_EINTRAGEN",
+  "access_secret": "HIER_ACCESS_SECRET_EINTRAGEN",
+  "region": "eu",
+  "uid": ""
+}

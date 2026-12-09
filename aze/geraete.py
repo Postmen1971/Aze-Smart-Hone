@@ -41,6 +41,32 @@ class Eigenschaft:
     toleranz: float = 0.01
     datenpunkt: Optional[str] = None  # Tuya-DP-Code, erst nach Prüfung
     aliase: list = field(default_factory=list)
+    skala: int = 0                    # Tuya-Rohwert / 10**skala, z. B. 70 -> 7.0
+    abbildung: dict = field(default_factory=dict)  # Rohwert -> Zustand, z. B. {"true": "OFFEN"}
+
+    def von_roh(self, roh):
+        """Tuya-Rohwert -> AZE-Wert."""
+        if self.typ == "zustand":
+            schluessel = str(roh).lower()
+            for k, v in self.abbildung.items():
+                if str(k).lower() == schluessel:
+                    return str(v).upper()
+            return str(roh).upper()
+        if isinstance(roh, bool) or roh is None:
+            return roh
+        try:
+            return float(roh) / (10 ** self.skala)
+        except (TypeError, ValueError):
+            return None
+
+    def zu_roh(self, wert):
+        """AZE-Wert -> Tuya-Rohwert (für spätere Schreibzugriffe)."""
+        if self.typ == "zustand":
+            for k, v in self.abbildung.items():
+                if str(v).upper() == str(wert).upper():
+                    return {"true": True, "false": False}.get(str(k).lower(), k)
+            return wert
+        return round(float(wert) * (10 ** self.skala))
 
     @property
     def schluessel(self) -> str:
