@@ -1,0 +1,54 @@
+# AZE Automationssprache – Beispielregeln
+# Zeilen mit # sind Kommentare.
+
+REGEL "Fenster offen – Heizung absenken"
+MAXLAUFZEIT 2 Minuten
+
+WENN Fensterkontakt Wohnzimmer = OFFEN
+DANN MERKE Thermostat Wohnzimmer Solltemperatur
+SETZE Thermostat Wohnzimmer Solltemperatur = 7 °C
+
+WARTE 7 Sekunden
+PRÜFE Thermostat Wohnzimmer Solltemperatur = 7 °C
+
+WENN NICHT ERREICHT
+  WIEDERHOLE höchstens 3 Versuche:
+    SETZE Thermostat Wohnzimmer Solltemperatur = 7 °C
+    WARTE 10 Sekunden
+    PRÜFE Thermostat Wohnzimmer Solltemperatur = 7 °C
+
+WENN ERREICHT
+  MELDE "Heizung erfolgreich abgesenkt"
+SONST
+  MELDE WARNUNG "Thermostat hat nicht bestätigt"
+  PROTOKOLLIERE Fehler
+
+ENDE
+
+
+REGEL "Fenster zu – Heizung wiederherstellen"
+MAXLAUFZEIT 2 Minuten
+
+WENN Fensterkontakt Wohnzimmer = GESCHLOSSEN
+DANN STELLE Thermostat Wohnzimmer Solltemperatur WIEDER HER
+WARTE 7 Sekunden
+PRÜFE Thermostat Wohnzimmer Solltemperatur = GEMERKT
+WENN ERREICHT DANN MELDE "Solltemperatur wiederhergestellt"
+SONST MELDE WARNUNG "Wiederherstellung nicht bestätigt"
+
+ENDE
+
+
+REGEL "Werkstatt Standby"
+WENN Steckdose Werkstatt = EIN
+UND Leistungsaufnahme < 2 Watt
+FÜR 10 Minuten
+DANN MELDE "Möglicherweise Standby"
+ENDE
+
+
+REGEL "Gerät nicht erreichbar"
+WENN ein Gerät = NICHT ERREICHBAR
+DANN MELDE WARNUNG "Gerät {geraet} ist nicht erreichbar"
+UND PROTOKOLLIERE WARNUNG "Ausfall: {geraet}"
+ENDE

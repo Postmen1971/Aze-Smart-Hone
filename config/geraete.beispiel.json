@@ -1,0 +1,47 @@
+{
+  "_hinweis": "Beispielgeräte für die Simulation. Tuya-IDs und Datenpunkte werden erst nach Prüfung der echten Geräte eingetragen. KEINE Zugangsdaten in diese Datei!",
+  "geraete": [
+    {
+      "id": "fenster_wz", "name": "Fensterkontakt Wohnzimmer", "typ": "fensterkontakt",
+      "raum": "Wohnzimmer", "standard": "Zustand",
+      "eigenschaften": [
+        {"name": "Zustand", "typ": "zustand", "werte": ["OFFEN", "GESCHLOSSEN"], "start": "GESCHLOSSEN"},
+        {"name": "Batterie", "typ": "zahl", "einheit": "%", "start": 90}
+      ]
+    },
+    {
+      "id": "thermo_wz", "name": "Thermostat Wohnzimmer", "typ": "thermostat",
+      "raum": "Wohnzimmer", "standard": "Solltemperatur",
+      "eigenschaften": [
+        {"name": "Solltemperatur", "typ": "zahl", "einheit": "°C", "schreibbar": true,
+         "minimum": 5, "maximum": 30, "toleranz": 0.25, "start": 21, "aliase": ["Sollwert"]},
+        {"name": "Temperatur", "typ": "zahl", "einheit": "°C", "start": 20.5,
+         "aliase": ["Isttemperatur", "Raumtemperatur"]}
+      ]
+    },
+    {
+      "id": "fenster_ku", "name": "Fensterkontakt Küche", "typ": "fensterkontakt",
+      "raum": "Küche", "standard": "Zustand",
+      "eigenschaften": [
+        {"name": "Zustand", "typ": "zustand", "werte": ["OFFEN", "GESCHLOSSEN"], "start": "GESCHLOSSEN"}
+      ]
+    },
+    {
+      "id": "thermo_ku", "name": "Thermostat Küche", "typ": "thermostat",
+      "raum": "Küche", "standard": "Solltemperatur",
+      "eigenschaften": [
+        {"name": "Solltemperatur", "typ": "zahl", "einheit": "°C", "schreibbar": true,
+         "minimum": 5, "maximum": 30, "toleranz": 0.25, "start": 20},
+        {"name": "Temperatur", "typ": "zahl", "einheit": "°C", "start": 19.5}
+      ]
+    },
+    {
+      "id": "steckdose_ws", "name": "Steckdose Werkstatt", "typ": "steckdose",
+      "raum": "Werkstatt", "standard": "Schalter",
+      "eigenschaften": [
+        {"name": "Schalter", "typ": "zustand", "werte": ["EIN", "AUS"], "schreibbar": true, "start": "AUS"},
+        {"name": "Leistungsaufnahme", "typ": "zahl", "einheit": "W", "start": 0, "aliase": ["Leistung"]}
+      ]
+    }
+  ]
+}
