@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# Laufzeitdaten und Geheimnisse – niemals einchecken
+daten/
+*.jsonl
+.env
+*.env
+config/geheim*.json
+config/zugang*.json
